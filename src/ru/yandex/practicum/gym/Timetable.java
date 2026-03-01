@@ -8,29 +8,21 @@ public class Timetable {
 
     public void addNewTrainingSession(TrainingSession trainingSession) {
         //сохраняем занятие в расписании
-        DayOfWeek sessionDay = trainingSession.getDayOfWeek();
-        TimeOfDay sessionTime = trainingSession.getTimeOfDay();
-        if (!timetable.containsKey(sessionDay)) {
-            List<TrainingSession> sessionsAtTime = new ArrayList<>();
-            sessionsAtTime.add(trainingSession);
-            TreeMap<TimeOfDay, List<TrainingSession>> dayMap = new TreeMap<>();
-            dayMap.put(sessionTime, sessionsAtTime);
-            timetable.put(sessionDay, dayMap);
-        } else {
-            if (!timetable.get(sessionDay).containsKey(sessionTime)) {
-                List<TrainingSession> sessions = new ArrayList<>();
-                sessions.add(trainingSession);
-                timetable.get(sessionDay).put(sessionTime, sessions);
-            } else {
-                timetable.get(sessionDay).get(sessionTime).add(trainingSession);
-            }
-        }
+        timetable
+                .computeIfAbsent(trainingSession.getDayOfWeek(), d -> new TreeMap<>())
+                .computeIfAbsent(trainingSession.getTimeOfDay(), t -> new ArrayList<>())
+                .add(trainingSession);
     }
 
     public Map<TimeOfDay, List<TrainingSession>> getTrainingSessionsForDay(DayOfWeek dayOfWeek) {
         TreeMap<TimeOfDay, List<TrainingSession>> dayMap = timetable.get(dayOfWeek);
-        return dayMap == null ? Collections.emptyNavigableMap() : Collections.unmodifiableNavigableMap(dayMap);
+        if (dayMap == null) return Collections.emptyNavigableMap();
 
+        NavigableMap<TimeOfDay, List<TrainingSession>> copy = new TreeMap<>();
+        for (Map.Entry<TimeOfDay, List<TrainingSession>> e : dayMap.entrySet()) {
+            copy.put(e.getKey(), List.copyOf(e.getValue()));
+        }
+        return Collections.unmodifiableNavigableMap(copy);
     }
 
     public List<TrainingSession> getTrainingSessionsForDayAndTime(DayOfWeek dayOfWeek, TimeOfDay timeOfDay) {
@@ -38,8 +30,7 @@ public class Timetable {
         if (dayMap == null) return Collections.emptyList();
 
         List<TrainingSession> sessions = dayMap.get(timeOfDay);
-        return sessions == null ? Collections.emptyList() : Collections.unmodifiableList(sessions);
-
+        return sessions == null ? Collections.emptyList() : List.copyOf(sessions);
     }
 
     public Map<Coach, Integer> getCountByCoaches() {
@@ -60,8 +51,6 @@ public class Timetable {
         for (Map.Entry<Coach, Integer> e : entries) {
             ordered.put(e.getKey(), e.getValue());
         }
-
         return ordered;
     }
-
 }

@@ -109,6 +109,32 @@ public class TimetableTest {
         Assertions.assertTrue(monday1400.isEmpty(), "В 14:00 в понедельник занятий быть не должно");
     }
 
+    @Test
+    void testGetTrainingSessionsForDayAndTimeMultipleSessionsSameTime() {
+        Timetable timetable = new Timetable();
+
+        TimeOfDay time = new TimeOfDay(13, 0);
+
+        Group groupChild = new Group("Акробатика для детей", Age.CHILD, 60);
+        Group groupAdult = new Group("Акробатика для взрослых", Age.ADULT, 90);
+
+        Coach coach1 = new Coach("Васильев", "Николай", "Сергеевич");
+        Coach coach2 = new Coach("Петров", "Пётр", "Петрович");
+
+        TrainingSession s1 = new TrainingSession(groupChild, coach1, DayOfWeek.MONDAY, time);
+        TrainingSession s2 = new TrainingSession(groupAdult, coach2, DayOfWeek.MONDAY, time);
+
+        timetable.addNewTrainingSession(s1);
+        timetable.addNewTrainingSession(s2);
+
+        List<TrainingSession> sessions = timetable.getTrainingSessionsForDayAndTime(DayOfWeek.MONDAY, new TimeOfDay(13, 0));
+
+        Assertions.assertNotNull(sessions);
+        Assertions.assertEquals(2, sessions.size(), "В понедельник в 13:00 должно быть 2 занятия");
+        Assertions.assertTrue(sessions.contains(s1), "Должно содержать первое занятие");
+        Assertions.assertTrue(sessions.contains(s2), "Должно содержать второе занятие");
+    }
+
     // ---------- tests for getCountByCoaches() ----------
 
     @Test
